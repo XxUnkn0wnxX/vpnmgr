@@ -177,8 +177,21 @@ done
 # ---------------------------------------------------------------------------
 section "5. Attribution"
 
-if grep -Fxq 'SCRIPT_REPOSITORY="h0me5k1n/vpnmgr"' "${REPO_ROOT}/vpnmgr.sh" && \
-    grep -Fxq 'SCRIPT_BRANCH_OVERRIDE=""' "${REPO_ROOT}/vpnmgr.sh" && \
+# Only the fork's develop branch installs from the fork. PRs and releases use upstream.
+test_repo="${GITHUB_REPOSITORY:-$(git config --get remote.origin.url || true)}"
+test_ref="${GITHUB_REF:-$(git symbolic-ref --quiet HEAD || true)}"
+expected_repo="h0me5k1n/vpnmgr"
+expected_override=""
+if [[ "$test_ref" == refs/heads/develop ]]; then
+    case "${test_repo%.git}" in
+        XxUnkn0wnxX/vpnmgr|https://github.com/XxUnkn0wnxX/vpnmgr|git@github.com:XxUnkn0wnxX/vpnmgr)
+            expected_repo="XxUnkn0wnxX/vpnmgr"
+            expected_override="develop"
+            ;;
+    esac
+fi
+if grep -Fxq "SCRIPT_REPOSITORY=\"$expected_repo\"" "${REPO_ROOT}/vpnmgr.sh" && \
+    grep -Fxq "SCRIPT_BRANCH_OVERRIDE=\"$expected_override\"" "${REPO_ROOT}/vpnmgr.sh" && \
     grep -q 'Originally by h0me5k1n' "${REPO_ROOT}/vpnmgr.sh" && \
     grep -Fq 'SCRIPT_REPO="https://raw.githubusercontent.com/$SCRIPT_REPOSITORY/$SCRIPT_BRANCH"' "${REPO_ROOT}/vpnmgr.sh"; then
     pass "Original attribution retained; download source uses the configured repository"
